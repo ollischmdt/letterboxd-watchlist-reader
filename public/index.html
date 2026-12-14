@@ -20,9 +20,10 @@ h1{font-size:30px;line-height:1.05;margin:0 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 0;color:var(--mute);font-size:13px}
 .bar button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:5px 12px;cursor:pointer}
 progress{width:220px;height:8px}
-.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(3vw,16px) 12px;display:grid;gap:10px}
-.ctl>*{max-width:1100px;margin-inline:auto;width:100%}
-.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:720px!important;margin-inline:0!important}
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 12px;display:grid;gap:10px}
+.ctl>*{max-width:1100px;margin-inline:auto;width:100%;padding-inline:max(3vw,16px)}
+.ctl>.pcp{width:calc(100% - 2*max(3vw,16px));max-width:calc(1100px - 2*max(3vw,16px));padding:12px}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:8px}
 .big button{font:inherit;font-size:16px;font-weight:600;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .big button[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
@@ -96,7 +97,7 @@ footer a{color:inherit}
 <div class="rng"><span>Max length</span><input type="range" id="len" min="0" max="3" step="1" value="3"><b id="lenv"></b></div>
 <div class="rng"><span>Decade</span><input type="range" id="dec" min="0" max="8" step="1" value="0"><b id="decv"></b></div>
 <input type="search" id="q" placeholder="Search title or director">
-<select id="sort"><option value="list">Watchlist order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select>
+<select id="sort" aria-label="Sort"><option value="added">Recently added</option><option value="addedold">First added</option><option value="new">Release year: newest</option><option value="old">Release year: oldest</option><option value="short">Length: shortest</option><option value="long">Length: longest</option><option value="az">Title A–Z</option></select>
 </div>
 <div class="gen" id="gen"></div>
 </div>
@@ -152,8 +153,11 @@ function parseCSV(txt){
   if(cur||row.length){row.push(cur);rows.push(row)}
   const h=rows.findIndex(r=>r.includes('Name')&&r.includes('Year'));
   if(h<0)return null;
-  const H=rows[h],ni=H.indexOf('Name'),yi=H.indexOf('Year'),ui=H.findIndex(c=>/uri|url/i.test(c));
-  return rows.slice(h+1).filter(r=>r[ni]).map(r=>({t:r[ni].trim(),y:parseInt(r[yi],10)||null,u:ui>=0?r[ui]:''}));
+  const H=rows[h],ni=H.indexOf('Name'),yi=H.indexOf('Year'),ui=H.findIndex(c=>/uri|url/i.test(c)),di=H.indexOf('Date'),pi=H.indexOf('Position');
+  const L=rows.slice(h+1).filter(r=>r[ni]).map((r,i)=>({t:r[ni].trim(),y:parseInt(r[yi],10)||null,u:ui>=0?r[ui]:'',d:di>=0?r[di]:'',o:i}));
+  // a = rank by date added, 0 = most recent (watchlist.csv lists oldest first; list exports keep their position order)
+  if(pi<0&&di>=0)L.sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.o-a.o);
+  return L.map((e,i)=>({t:e.t,y:e.y,u:e.u,a:i}));
 }
 function load(file){
   const r=new FileReader();
@@ -185,7 +189,7 @@ async function loadUser(name,quiet){
       bar('<b>'+esc(MSG[j.error]||('Loading failed ('+j.error+').'))+'</b>');return}
     const fresh=(j.items||[]).filter(e=>!seen.has(e.u));
     if(!fresh.length)break;
-    fresh.forEach(e=>{seen.add(e.u);out.push(e)});
+    fresh.forEach(e=>{seen.add(e.u);e.a=out.length;out.push(e)});
     bar(`Loading the watchlist of <b>${esc(name)}</b>… ${out.length} films`);
   }
   if(!out.length){bar('<b>This watchlist is empty or private.</b>');return}
@@ -219,7 +223,7 @@ async function start(force){
 }
 
 // ---- UI
-const films=()=>LIST.map((e,i)=>{const c=CACHE[key(e)];const f=Object.assign({l:e.t,ly:e.y,lu:e.u,i},c||{pending:1});return c?shape(f):Object.assign(f,{M:[],P:[],O:[]})});
+const films=()=>LIST.map((e,i)=>{const c=CACHE[key(e)];const f=Object.assign({l:e.t,ly:e.y,lu:e.u,i,a:e.a??i},c||{pending:1});return c?shape(f):Object.assign(f,{M:[],P:[],O:[]})});
 const pcOn=x=>ON['pc:'+x]!==false;
 const lvl=f=>f.nf||f.pending?0:f.M.some(x=>ON[x])?3:(ON.pk&&f.P.some(pcOn))?2:(ON.ot&&f.O.length)?1:0;
 const anyw=f=>!f.nf&&!f.pending&&(f.M.length+f.P.length+f.O.length)>0;
@@ -240,7 +244,7 @@ document.getElementById('gen').innerHTML=GEN.map((g,i)=>`<button aria-pressed="f
 document.querySelectorAll('#gen button').forEach(b=>b.onclick=()=>{const i=+b.dataset.g;GS.has(i)?GS.delete(i):GS.add(i);b.setAttribute('aria-pressed',GS.has(i));render()});
 document.querySelectorAll('.big button').forEach(b=>b.onclick=()=>{F=b.dataset.f;document.querySelectorAll('.big button').forEach(x=>x.setAttribute('aria-checked',x===b));render()});
 lenEl.oninput=decEl.oninput=()=>render();
-document.getElementById('q').oninput=render;document.getElementById('sort').onchange=render;
+document.getElementById('q').oninput=render;{const so=document.getElementById('sort');so.value=store.get('wl_sort','added')||'added';if(!so.value)so.value='added';so.onchange=render;}
 let PCH=[];
 
 function chipsOf(f){
@@ -277,8 +281,10 @@ function render(){
   sw.querySelector('[data-c="ot"]').textContent=nb.filter(f=>f.O.length).length;
   pcp.querySelectorAll('label[data-pcl]').forEach(l=>{const c=nb.filter(f=>f.P.includes(l.dataset.pcl)).length;l.querySelector('.cnt').textContent=c;l.classList.toggle('zero',!c)});
   // sort + list
-  const s=document.getElementById('sort').value,yy=f=>+(f.y||f.ly)||0;
-  if(s=='new')vis.sort((a,b)=>yy(b)-yy(a));else if(s=='old')vis.sort((a,b)=>yy(a)-yy(b));else if(s=='az')vis.sort((a,b)=>a.l.localeCompare(b.l));
+  const s=document.getElementById('sort').value,yy=f=>+(f.y||f.ly)||0,rt=f=>f.rt||0;
+  const cmp={added:(a,b)=>a.a-b.a,addedold:(a,b)=>b.a-a.a,new:(a,b)=>yy(b)-yy(a)||a.a-b.a,old:(a,b)=>(yy(a)||9999)-(yy(b)||9999)||a.a-b.a,
+    short:(a,b)=>(rt(a)||9999)-(rt(b)||9999)||a.a-b.a,long:(a,b)=>rt(b)-rt(a)||a.a-b.a,az:(a,b)=>a.l.localeCompare(b.l)}[s];
+  vis.sort(cmp);store.set('wl_sort',s);
   document.getElementById('list').innerHTML=vis.map(f=>{
     const href=f.link||f.lu||'#';
     const meta=[f.y||f.ly,f.rt?f.rt+' min':'',f.dir,f.ol&&f.ol!=='en'?(LANG[f.ol]||f.ol):''].filter(Boolean).map(esc).join(' · ');

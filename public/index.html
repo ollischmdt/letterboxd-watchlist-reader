@@ -42,9 +42,15 @@ progress{width:220px;height:8px}
 .pcp input{width:28px;height:16px}.pcp input::after{width:12px;height:12px}.pcp input:checked::after{left:14px}
 .pcp label.zero{opacity:.5}
 .rows{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
-.rng{display:flex;gap:10px;align-items:center;font-size:13px}.rng b{min-width:110px;display:inline-block}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,420px));gap:12px 40px}@media(max-width:700px){.sliders{grid-template-columns:1fr}}
+.len{display:grid;gap:2px}.len label{font-size:14px}
+.len input{width:100%;accent-color:var(--ink);height:28px;margin:0;cursor:pointer}
+.lenm{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 2px}
 .gen{display:flex;flex-wrap:wrap;gap:6px}
 .gen button{font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sortb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sortb span{color:var(--mute);font-size:13px;margin-right:4px}
+.sortb button{font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sortb button[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .gen button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #q{font:inherit;font-size:15px;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:260px}
 select{font:inherit;min-height:38px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
@@ -62,6 +68,13 @@ li{padding:7px 0;border-top:1px dashed var(--line)}li:first-child{border-top:0}
 .none{font-size:12px;color:var(--mute);font-style:italic}
 li.no .ttl a{color:var(--mute)}
 .hide{display:none!important}
+.help{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:5px 12px;cursor:pointer;vertical-align:middle;margin-left:6px}
+dialog.intro{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:min(560px,92vw);padding:22px 24px 18px;box-shadow:0 20px 60px #0006}
+dialog.intro::backdrop{background:#0008}
+dialog.intro h2{margin:0 0 6px;font-size:20px}
+dialog.intro ol{padding-left:20px;margin:12px 0}dialog.intro li{border:0;padding:4px 0}
+dialog.intro p{margin:8px 0;color:var(--mute);font-size:13px}
+dialog.intro .ok{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 22px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:8px}
 footer{max-width:1100px;margin:auto;padding:0 max(3vw,16px) 40px;color:var(--mute);font-size:12px}
 footer a{color:inherit}
 /* brand colours */
@@ -76,7 +89,7 @@ footer a{color:inherit}
 </style></head><body>
 <header>
 <h1>Watchlist – where to stream in Germany</h1>
-<p class="sub">Upload your Letterboxd watchlist and see which films are included in your subscriptions right now. Buying and renting are ignored. Nothing is stored on a server: your list stays in this browser.</p>
+<p class="sub">Upload your Letterboxd watchlist and see which films are included in your subscriptions right now. Buying and renting are ignored. Nothing is stored on a server: your list stays in this browser. <button type="button" class="help" id="helpbtn">How it works</button></p>
 <form class="lbf" id="lbf"><input id="lbu" placeholder="Letterboxd username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Letterboxd username"><button type="submit">Load my watchlist</button></form>
 <p class="or">The watchlist has to be public. If loading by name doesn’t work, upload the export instead:</p>
 <label class="drop" id="drop"><b>Drop your <code>watchlist.csv</code> here or click to choose it</b>
@@ -91,17 +104,29 @@ footer a{color:inherit}
 <button role="radio" data-f="any" aria-checked="false">Anywhere</button>
 <button role="radio" data-f="nowhere" aria-checked="false">Nowhere</button>
 </div>
-<div class="sw" id="sw" aria-label="My streamers"></div>
-<div class="pcp hide" id="pcp" aria-label="Prime channels"></div>
-<div class="rows">
-<div class="rng"><span>Max length</span><input type="range" id="len" min="0" max="3" step="1" value="3"><b id="lenv"></b></div>
-<div class="rng"><span>Decade</span><input type="range" id="dec" min="0" max="8" step="1" value="0"><b id="decv"></b></div>
-<input type="search" id="q" placeholder="Search title or director">
-<select id="sort" aria-label="Sort"><option value="added">Recently added</option><option value="addedold">First added</option><option value="new">Release year: newest</option><option value="old">Release year: oldest</option><option value="short">Length: shortest</option><option value="long">Length: longest</option><option value="az">Title A–Z</option></select>
+<div class="sliders">
+<div class="len"><label for="len">Max length: <b id="lenv"></b></label><input id="len" type="range" min="0" max="3" step="1" value="3"><div class="lenm" aria-hidden="true"><span>≤ 90</span><span>≤ 120</span><span>≤ 150</span><span>All</span></div></div>
+<div class="len"><label for="dec">Decade: <b id="decv"></b></label><input id="dec" type="range" min="0" max="8" step="1" value="0"><div class="lenm" aria-hidden="true"><span>All</span><span>&lt;60</span><span>60s</span><span>70s</span><span>80s</span><span>90s</span><span>00s</span><span>10s</span><span>20s</span></div></div>
 </div>
 <div class="gen" id="gen"></div>
+<div class="sw" id="sw" aria-label="My streamers"></div>
+<div class="pcp hide" id="pcp" aria-label="Prime channels"></div>
+<div><input type="search" id="q" placeholder="Search title or director"></div>
+<div class="sortb" id="sort" role="radiogroup" aria-label="Sort"><span>Sort:</span><button type="button" role="radio" data-s="added" aria-checked="false">Recently added</button><button type="button" role="radio" data-s="addedold" aria-checked="false">First added</button><button type="button" role="radio" data-s="new" aria-checked="false">Newest</button><button type="button" role="radio" data-s="old" aria-checked="false">Oldest</button><button type="button" role="radio" data-s="short" aria-checked="false">Shortest</button><button type="button" role="radio" data-s="long" aria-checked="false">Longest</button><button type="button" role="radio" data-s="az" aria-checked="false">A–Z</button></div>
 </div>
 <main class="hide" id="main"><p id="sum"></p><div class="panel"><ul id="list"></ul></div></main>
+<dialog class="intro" id="intro" aria-labelledby="introh">
+<h2 id="introh">How it works</h2>
+<ol>
+<li><b>Load your watchlist.</b> Type your Letterboxd username and hit “Load my watchlist”. Your watchlist has to be public. If that doesn’t work, export your data on Letterboxd (Settings → Import &amp; Export) and drop the <code>watchlist.csv</code> here.</li>
+<li><b>Wait a moment.</b> Every film is checked for streaming in Germany. With a long list this takes a minute; results appear as they come in.</li>
+<li><b>Turn on what you pay for.</b> Switch the streamers you have on or off: Arte, ZDF, ARD, Netflix, Prime, Disney+, Apple TV. The number next to each switch shows how many films are on it.</li>
+<li><b>Pick a view.</b> <i>Mine</i> = on one of your switched-on services. <i>Anywhere</i> = on some flat-rate service, including Prime channels (extra subscriptions inside Prime, see “Channels ▾”) and other streamers. <i>Nowhere</i> = only to buy or rent, or not available.</li>
+<li><b>Narrow it down.</b> Filter by length, decade, genre or search for a title or director, and sort with the buttons at the bottom: by date added, release year, length or title.</li>
+</ol>
+<p>Only flat-rate and free offers count. Data comes from JustWatch via TMDB and can lag a few days behind the services. Your settings and list stay in this browser; next time your watchlist reloads by itself.</p>
+<form method="dialog"><button class="ok" autofocus>Got it</button></form>
+</dialog>
 <footer>
 <p>Streaming availability: <a href="https://www.justwatch.com/de" target="_blank" rel="noopener">JustWatch</a>, via <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Watchlists: <a href="https://letterboxd.com" target="_blank" rel="noopener">Letterboxd</a> export. Availability can lag a few days behind the services.</p>
 </footer>
@@ -113,6 +138,12 @@ const GEN=[['Drama',['Drama']],['Comedy',['Comedy']],['Action & Adventure',['Act
 const LMAX=[90,120,150,Infinity],LN=['up to 90 min','up to 120 min','up to 150 min','any length'];
 const DN=['all decades','before 1960','1960s','1970s','1980s','1990s','2000s','2010s','2020s'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+{const d=document.getElementById('intro');document.getElementById('helpbtn').onclick=()=>d.showModal();
+ d.addEventListener('close',()=>{try{localStorage.setItem('wl_intro','1')}catch(e){}});
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ let seen=null;try{seen=localStorage.getItem('wl_intro')}catch(e){}
+ if(!seen&&d.showModal)d.showModal();}
+let SORT='added';
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 // ---- provider names from TMDB → main service / Prime channel / other
@@ -244,7 +275,8 @@ document.getElementById('gen').innerHTML=GEN.map((g,i)=>`<button aria-pressed="f
 document.querySelectorAll('#gen button').forEach(b=>b.onclick=()=>{const i=+b.dataset.g;GS.has(i)?GS.delete(i):GS.add(i);b.setAttribute('aria-pressed',GS.has(i));render()});
 document.querySelectorAll('.big button').forEach(b=>b.onclick=()=>{F=b.dataset.f;document.querySelectorAll('.big button').forEach(x=>x.setAttribute('aria-checked',x===b));render()});
 lenEl.oninput=decEl.oninput=()=>render();
-document.getElementById('q').oninput=render;{const so=document.getElementById('sort');so.value=store.get('wl_sort','added')||'added';if(!so.value)so.value='added';so.onchange=render;}
+document.getElementById('q').oninput=render;{let v=store.get('wl_sort','added');const so=document.getElementById('sort'),bs=[...so.querySelectorAll('button')];if(!bs.some(x=>x.dataset.s==v))v='added';
+ const set=v=>{SORT=v;bs.forEach(x=>x.setAttribute('aria-checked',x.dataset.s==v))};set(v);bs.forEach(x=>x.onclick=()=>{set(x.dataset.s);render()});}
 let PCH=[];
 
 function chipsOf(f){
@@ -281,7 +313,7 @@ function render(){
   sw.querySelector('[data-c="ot"]').textContent=nb.filter(f=>f.O.length).length;
   pcp.querySelectorAll('label[data-pcl]').forEach(l=>{const c=nb.filter(f=>f.P.includes(l.dataset.pcl)).length;l.querySelector('.cnt').textContent=c;l.classList.toggle('zero',!c)});
   // sort + list
-  const s=document.getElementById('sort').value,yy=f=>+(f.y||f.ly)||0,rt=f=>f.rt||0;
+  const s=SORT,yy=f=>+(f.y||f.ly)||0,rt=f=>f.rt||0;
   const cmp={added:(a,b)=>a.a-b.a,addedold:(a,b)=>b.a-a.a,new:(a,b)=>yy(b)-yy(a)||a.a-b.a,old:(a,b)=>(yy(a)||9999)-(yy(b)||9999)||a.a-b.a,
     short:(a,b)=>(rt(a)||9999)-(rt(b)||9999)||a.a-b.a,long:(a,b)=>rt(b)-rt(a)||a.a-b.a,az:(a,b)=>a.l.localeCompare(b.l)}[s];
   vis.sort(cmp);store.set('wl_sort',s);

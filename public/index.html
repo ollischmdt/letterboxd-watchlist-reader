@@ -9,6 +9,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-ap
 header{padding:28px max(3vw,16px) 8px;max-width:1100px;margin:auto}
 h1{font-size:30px;line-height:1.05;margin:0 0 6px}
 .sub{color:var(--mute);margin:0 0 14px;max-width:75ch}
+.lbf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;max-width:720px}
+.lbf input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:260px}
+.lbf button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.or{color:var(--mute);font-size:13px;margin:0 0 8px}
 .drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:22px;background:var(--card);text-align:center;cursor:pointer;max-width:720px}
 .drop.on{border-color:var(--acc)}
 .drop b{font-size:16px}.drop p{margin:6px 0 0;color:var(--mute);font-size:13px}
@@ -72,6 +76,8 @@ footer a{color:inherit}
 <header>
 <h1>Watchlist – where to stream in Germany</h1>
 <p class="sub">Upload your Letterboxd watchlist and see which films are included in your subscriptions right now. Buying and renting are ignored. Nothing is stored on a server: your list stays in this browser.</p>
+<form class="lbf" id="lbf"><input id="lbu" placeholder="Letterboxd username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Letterboxd username"><button type="submit">Load my watchlist</button></form>
+<p class="or">The watchlist has to be public. If loading by name doesn’t work, upload the export instead:</p>
 <label class="drop" id="drop"><b>Drop your <code>watchlist.csv</code> here or click to choose it</b>
 <p>Letterboxd → Settings → Import &amp; Export → Export your data. Unzip the download and take <code>watchlist.csv</code> (a list export CSV works too).</p>
 <input type="file" id="file" accept=".csv,text/csv"></label>
@@ -153,7 +159,7 @@ function load(file){
   const r=new FileReader();
   r.onload=()=>{const L=parseCSV(String(r.result));
     if(!L||!L.length){bar('<b>That file does not look like a Letterboxd export.</b> Use watchlist.csv from the export ZIP.');return}
-    LIST=L;store.set('wl_list',LIST);start();};
+    LIST=L;store.set('wl_list',LIST);store.set('wl_user','');lbu.value='';start();};
   r.readAsText(file);
 }
 const drop=document.getElementById('drop'),fileEl=document.getElementById('file');
@@ -162,6 +168,30 @@ fileEl.addEventListener('change',()=>fileEl.files[0]&&load(fileEl.files[0]));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
 drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)load(f)});
 const bar=h=>document.getElementById('bar').innerHTML=h;
+
+// ---- load a public watchlist by Letterboxd username (page by page through /api/letterboxd)
+const lbf=document.getElementById('lbf'),lbu=document.getElementById('lbu');
+const MSG={bad_user:'That doesn’t look like a Letterboxd username (letters, numbers and _ only).',not_found:'No public watchlist found for this name. Check the spelling, or the watchlist may be private.',blocked:'Letterboxd is blocking automatic loading right now. Please upload the CSV export instead.',unreachable:'Letterboxd could not be reached. Try again later or upload the CSV export.'};
+async function loadUser(name,quiet){
+  name=name.trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?letterboxd\.com\//i,'').split('/')[0].toLowerCase();
+  if(!name)return;
+  bar(`Loading the watchlist of <b>${esc(name)}</b>…`);
+  const out=[],seen=new Set();
+  for(let p=1;p<=100;p++){
+    let j;
+    try{j=await (await fetch(`/api/letterboxd?user=${encodeURIComponent(name)}&page=${p}`)).json()}catch(e){j={error:'unreachable'}}
+    if(j.error){
+      if(quiet&&LIST.length){bar(`Could not refresh the watchlist of ${esc(name)} (${esc(MSG[j.error]||j.error)}) – showing the last saved version.`);start();return}
+      bar('<b>'+esc(MSG[j.error]||('Loading failed ('+j.error+').'))+'</b>');return}
+    const fresh=(j.items||[]).filter(e=>!seen.has(e.u));
+    if(!fresh.length)break;
+    fresh.forEach(e=>{seen.add(e.u);out.push(e)});
+    bar(`Loading the watchlist of <b>${esc(name)}</b>… ${out.length} films`);
+  }
+  if(!out.length){bar('<b>This watchlist is empty or private.</b>');return}
+  LIST=out;store.set('wl_list',LIST);store.set('wl_user',name);lbu.value=name;start();
+}
+lbf.addEventListener('submit',ev=>{ev.preventDefault();loadUser(lbu.value)});
 
 // ---- fetch availability (6 at a time, cached in the browser for 3 days)
 let busy=false;
@@ -181,7 +211,8 @@ async function start(force){
   }
   await Promise.all(Array.from({length:6},worker));
   store.set('wl_cache',CACHE);busy=false;
-  bar(`${LIST.length} films from your watchlist`+(fail?` · ${fail} could not be checked (try “Refresh”)`:'')+` <button id="rf">Refresh availability</button> <button id="nw">Load another file</button>`);
+  const u=store.get('wl_user','');
+  bar(`${LIST.length} films from ${u?'the watchlist of <b>'+esc(u)+'</b>':'your file'}`+(fail?` · ${fail} could not be checked (try “Refresh”)`:'')+` <button id="rf">Refresh availability</button> <button id="nw">Load another file</button>`);
   document.getElementById('rf').onclick=()=>start(true);
   document.getElementById('nw').onclick=()=>fileEl.click();
   render();
@@ -255,6 +286,6 @@ function render(){
   const n=k=>base.filter(f=>f.L==k).length,on=SV.filter(k=>ON[k]);
   document.getElementById('sum').textContent=`${vis.length} of ${all.length} films shown. With ${on.length?on.join(', '):'none of your services'}: ${n(3)} available directly`+(ON.pk?`, ${n(2)} only via a Prime channel`:'')+(ON.ot?`, ${n(1)} only on other streamers`:'')+`, ${n(0)} not on any subscription.`;
 }
-if(LIST.length)start();
+{const u=store.get('wl_user','');if(u){lbu.value=u;loadUser(u,true)}else if(LIST.length)start();}
 </script>
 </body></html>

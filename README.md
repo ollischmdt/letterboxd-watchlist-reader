@@ -6,6 +6,8 @@ Kaufen/Leihen wird ignoriert. Die Watchlist bleibt im Browser der Nutzer, auf de
 
 ## Aufbau
 - `public/index.html` – die Seite (alles in einer Datei)
+- `functions/api/letterboxd.js` – liest eine öffentliche Letterboxd-Watchlist seitenweise aus (Letterboxd hat
+  keine offene Schnittstelle und kann solche Abrufe jederzeit blockieren – dann bleibt der CSV-Upload)
 - `functions/api/lookup.js` – kleiner Server-Teil (Cloudflare Pages Function): fragt TMDB ab, hält den
   TMDB-Schlüssel geheim und speichert Antworten 12 Stunden zwischen.
 
@@ -27,6 +29,10 @@ Kaufen/Leihen wird ignoriert. Die Watchlist bleibt im Browser der Nutzer, auf de
 Jede Änderung im GitHub-Repository geht automatisch online.
 
 ## Für Nutzer
+**Am einfachsten:** Letterboxd-Benutzernamen eingeben → „Load my watchlist“. Die Watchlist muss öffentlich sein.
+Der Name wird im Browser gemerkt; beim nächsten Besuch lädt die Seite die aktuelle Watchlist selbst.
+
+**Falls das nicht klappt** (Letterboxd blockt automatische Abrufe manchmal):
 Letterboxd → Settings → Import & Export → „Export your data“ → ZIP entpacken → `watchlist.csv` auf die Seite ziehen.
 (Eine exportierte Letterboxd-Liste geht genauso.) Streamer und Filter werden im Browser gemerkt, die Verfügbarkeit
 wird 3 Tage zwischengespeichert; „Refresh availability“ holt sie neu.

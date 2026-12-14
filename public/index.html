@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Watchlist – Streaming DE</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#1b1b1b);--card:light-dark(#fff,#242424);--ink:light-dark(#1d1d1d,#e9e9e6);--mute:light-dark(#77776f,#8d8d88);--line:light-dark(#e3e3de,#333);--acc:light-dark(#1d5fb8,#7fb2ff);--pc:#6E3FD1;--ot:#8B5A2B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{padding:28px max(3vw,16px) 8px;max-width:1100px;margin:auto}
+h1{font-size:30px;line-height:1.05;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px;max-width:75ch}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:22px;background:var(--card);text-align:center;cursor:pointer;max-width:720px}
+.drop.on{border-color:var(--acc)}
+.drop b{font-size:16px}.drop p{margin:6px 0 0;color:var(--mute);font-size:13px}
+.drop input{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 0;color:var(--mute);font-size:13px}
+.bar button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:5px 12px;cursor:pointer}
+progress{width:220px;height:8px}
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(3vw,16px) 12px;display:grid;gap:10px}
+.ctl>*{max-width:1100px;margin-inline:auto;width:100%}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:720px!important;margin-inline:0!important}
+.big button{font:inherit;font-size:16px;font-weight:600;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.big button[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw label{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 8px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;user-select:none}
+.sw input,.pcp input{appearance:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;margin:0;cursor:pointer}
+.sw input::after,.pcp input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px #0004}
+.sw input:checked::after{left:16px}
+.sw .sep{width:1px;background:var(--line);margin:4px}
+.cnt{font-size:12px;font-weight:600;min-width:22px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.pcbtn{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-size:13px;padding:0 12px;color:inherit}
+.pcbtn[aria-expanded=true]{border-color:var(--pc);color:var(--pc)}
+.pcp{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.pcp .pch{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;font-weight:600}
+.pcp .pcl{display:flex;flex-wrap:wrap;gap:6px}
+.pcp label{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px 0 6px;border-radius:17px;border:1px solid var(--line);cursor:pointer;font-size:13px}
+.pcp input{width:28px;height:16px}.pcp input::after{width:12px;height:12px}.pcp input:checked::after{left:14px}
+.pcp label.zero{opacity:.5}
+.rows{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.rng{display:flex;gap:10px;align-items:center;font-size:13px}.rng b{min-width:110px;display:inline-block}
+.gen{display:flex;flex-wrap:wrap;gap:6px}
+.gen button{font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.gen button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#q{font:inherit;font-size:15px;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:260px}
+select{font:inherit;min-height:38px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+main{max-width:1100px;margin:auto;padding:14px max(3vw,16px) 40px}
+#sum{color:var(--mute);margin:0 0 10px}
+.panel{background:var(--card);border-radius:10px;padding:8px 16px;border:1px solid var(--line)}
+ul{list-style:none;margin:0;padding:0}
+li{padding:7px 0;border-top:1px dashed var(--line)}li:first-child{border-top:0}
+.ttl{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.ttl a{color:inherit;text-decoration:none;font-weight:600}.ttl a:hover{text-decoration:underline}
+.de{color:var(--mute);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.c{font-size:12px;padding:1px 7px;border-radius:9px;white-space:nowrap;font-weight:600}
+.c.off{display:none}
+.none{font-size:12px;color:var(--mute);font-style:italic}
+li.no .ttl a{color:var(--mute)}
+.hide{display:none!important}
+footer{max-width:1100px;margin:auto;padding:0 max(3vw,16px) 40px;color:var(--mute);font-size:12px}
+footer a{color:inherit}
+/* brand colours */
+.s-Netflix{background:#E50914;color:#fff}.s-Prime{background:#FF9900;color:#1a1a1a}.s-Disney{background:#113CCF;color:#fff}
+.s-AppleTV{background:light-dark(#1d1d1f,#f5f5f7);color:light-dark(#fff,#1d1d1f)}.s-ZDF{background:#FA7D19;color:#1a1a1a}
+.s-ARD{background:#003480;color:#fff}.s-Arte{background:#FA481C;color:#fff}.s-pc{background:var(--pc);color:#fff}.s-ot{background:var(--ot);color:#fff}
+.sw input:checked{background:var(--acc)}
+.sw input.k-Netflix:checked{background:#E50914}.sw input.k-Prime:checked{background:#FF9900}.sw input.k-Disney:checked{background:#113CCF}
+.sw input.k-AppleTV:checked{background:light-dark(#1d1d1f,#a1a1a6)}.sw input.k-ZDF:checked{background:#FA7D19}.sw input.k-ARD:checked{background:#003480}
+.sw input.k-Arte:checked{background:#FA481C}.sw input.k-pk:checked,.pcp input:checked{background:var(--pc)}.sw input.k-ot:checked{background:var(--ot)}
+@media(max-width:640px){.big button{font-size:14px}#q{width:100%}}
+</style></head><body>
+<header>
+<h1>Watchlist – where to stream in Germany</h1>
+<p class="sub">Upload your Letterboxd watchlist and see which films are included in your subscriptions right now. Buying and renting are ignored. Nothing is stored on a server: your list stays in this browser.</p>
+<label class="drop" id="drop"><b>Drop your <code>watchlist.csv</code> here or click to choose it</b>
+<p>Letterboxd → Settings → Import &amp; Export → Export your data. Unzip the download and take <code>watchlist.csv</code> (a list export CSV works too).</p>
+<input type="file" id="file" accept=".csv,text/csv"></label>
+<div class="bar" id="bar"></div>
+</header>
+<div class="ctl hide" id="ctl">
+<div class="big" role="radiogroup" aria-label="View">
+<button role="radio" data-f="all" aria-checked="true">All</button>
+<button role="radio" data-f="mine" aria-checked="false">Mine</button>
+<button role="radio" data-f="any" aria-checked="false">Anywhere</button>
+<button role="radio" data-f="nowhere" aria-checked="false">Nowhere</button>
+</div>
+<div class="sw" id="sw" aria-label="My streamers"></div>
+<div class="pcp hide" id="pcp" aria-label="Prime channels"></div>
+<div class="rows">
+<div class="rng"><span>Max length</span><input type="range" id="len" min="0" max="3" step="1" value="3"><b id="lenv"></b></div>
+<div class="rng"><span>Decade</span><input type="range" id="dec" min="0" max="8" step="1" value="0"><b id="decv"></b></div>
+<input type="search" id="q" placeholder="Search title or director">
+<select id="sort"><option value="list">Watchlist order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select>
+</div>
+<div class="gen" id="gen"></div>
+</div>
+<main class="hide" id="main"><p id="sum"></p><div class="panel"><ul id="list"></ul></div></main>
+<footer>
+<p>Streaming availability: <a href="https://www.justwatch.com/de" target="_blank" rel="noopener">JustWatch</a>, via <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Watchlists: <a href="https://letterboxd.com" target="_blank" rel="noopener">Letterboxd</a> export. Availability can lag a few days behind the services.</p>
+</footer>
+<script>
+const SV=['Arte','ZDF','ARD','Netflix','Prime','Disney+','Apple TV'];
+const CLS={'Disney+':'Disney','Apple TV':'AppleTV'};const cls=k=>(CLS[k]||k);
+const LANG={ja:'Japanese',fr:'French',de:'German',it:'Italian',es:'Spanish',ko:'Korean',zh:'Chinese',cn:'Cantonese',ru:'Russian',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pt:'Portuguese',nl:'Dutch',pl:'Polish',fa:'Persian',hi:'Hindi',tr:'Turkish',he:'Hebrew',ar:'Arabic',el:'Greek',cs:'Czech',hu:'Hungarian',ro:'Romanian',uk:'Ukrainian',th:'Thai',id:'Indonesian',is:'Icelandic',ka:'Georgian',bn:'Bengali',ta:'Tamil',te:'Telugu',sr:'Serbian',hr:'Croatian',mk:'Macedonian',bs:'Bosnian',ga:'Irish',xx:'No language'};
+const GEN=[['Drama',['Drama']],['Comedy',['Comedy']],['Action & Adventure',['Action','Adventure']],['Thriller & Crime',['Thriller','Crime','Mystery']],['Horror',['Horror']],['Sci-Fi & Fantasy',['Science Fiction','Fantasy']],['War & History',['War','History']],['Animation',['Animation'],f=>f.ol!=='ja'],['Anime',['Animation'],f=>f.ol==='ja'],['Documentary',['Documentary']]];
+const LMAX=[90,120,150,Infinity],LN=['up to 90 min','up to 120 min','up to 150 min','any length'];
+const DN=['all decades','before 1960','1960s','1970s','1980s','1990s','2000s','2010s','2020s'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ---- provider names from TMDB → main service / Prime channel / other
+function bucket(name){
+  if(/amazon channel$/i.test(name)) return ['pc',name.replace(/\s*amazon channel$/i,'').trim()];
+  if(/^netflix/i.test(name)) return ['m','Netflix'];
+  if(/^amazon prime video/i.test(name)) return ['m','Prime'];
+  if(/^disney/i.test(name)) return ['m','Disney+'];
+  if(/^apple tv(\+| plus)?$/i.test(name)) return ['m','Apple TV'];
+  if(/^ard( mediathek)?$/i.test(name)) return ['m','ARD'];
+  if(/^zdf$/i.test(name)) return ['m','ZDF'];
+  if(/^arte$/i.test(name)) return ['m','Arte'];
+  return ['ot',name];
+}
+function shape(f){
+  const M=[],P=[],O=[];
+  (f.offers||[]).forEach(n=>{const [b,v]=bucket(n);const a=b=='m'?M:b=='pc'?P:O;if(!a.includes(v))a.push(v);});
+  f.M=SV.filter(k=>M.includes(k));
+  f.P=f.M.includes('Apple TV')?P.filter(x=>!/^apple tv/i.test(x)):P;
+  f.O=O.filter(o=>!f.P.some(p=>o.toLowerCase().startsWith(p.toLowerCase().slice(0,5))));
+  return f;
+}
+
+// ---- state
+let ON=Object.assign(Object.fromEntries(SV.map(k=>[k,true])),{pk:true,ot:true},store.get('wl_on',{}));
+let F='all',GS=new Set(),pcOpen=false;
+let LIST=store.get('wl_list',[]);           // [{t,y,u}]
+let CACHE=store.get('wl_cache',{});          // key → {...record, ts}
+const key=e=>(e.t+'|'+(e.y||'')).toLowerCase();
+const MAXAGE=3*864e5;
+
+// ---- CSV
+function parseCSV(txt){
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch=='"'){if(txt[i+1]=='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch=='"')q=true;else if(ch==','){row.push(cur);cur=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&txt[i+1]=='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}else cur+=ch}
+  if(cur||row.length){row.push(cur);rows.push(row)}
+  const h=rows.findIndex(r=>r.includes('Name')&&r.includes('Year'));
+  if(h<0)return null;
+  const H=rows[h],ni=H.indexOf('Name'),yi=H.indexOf('Year'),ui=H.findIndex(c=>/uri|url/i.test(c));
+  return rows.slice(h+1).filter(r=>r[ni]).map(r=>({t:r[ni].trim(),y:parseInt(r[yi],10)||null,u:ui>=0?r[ui]:''}));
+}
+function load(file){
+  const r=new FileReader();
+  r.onload=()=>{const L=parseCSV(String(r.result));
+    if(!L||!L.length){bar('<b>That file does not look like a Letterboxd export.</b> Use watchlist.csv from the export ZIP.');return}
+    LIST=L;store.set('wl_list',LIST);start();};
+  r.readAsText(file);
+}
+const drop=document.getElementById('drop'),fileEl=document.getElementById('file');
+fileEl.addEventListener('change',()=>fileEl.files[0]&&load(fileEl.files[0]));
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)load(f)});
+const bar=h=>document.getElementById('bar').innerHTML=h;
+
+// ---- fetch availability (6 at a time, cached in the browser for 3 days)
+let busy=false;
+async function start(force){
+  if(busy)return;busy=true;
+  const todo=LIST.filter(e=>force||!CACHE[key(e)]||Date.now()-CACHE[key(e)].ts>MAXAGE);
+  let done=0,fail=0;
+  const show=()=>bar(todo.length?`Checking availability… ${done} / ${todo.length} <progress max="${todo.length}" value="${done}"></progress>`:'');
+  show();render();
+  let i=0;
+  async function worker(){
+    while(i<todo.length){const e=todo[i++];
+      try{const r=await fetch(`/api/lookup?title=${encodeURIComponent(e.t)}&year=${e.y||''}`);const j=await r.json();
+        if(j.error)throw j.error;CACHE[key(e)]=Object.assign(j,{ts:Date.now()});}
+      catch(x){fail++}
+      done++;if(done%10==0){show();store.set('wl_cache',CACHE);render()}}
+  }
+  await Promise.all(Array.from({length:6},worker));
+  store.set('wl_cache',CACHE);busy=false;
+  bar(`${LIST.length} films from your watchlist`+(fail?` · ${fail} could not be checked (try “Refresh”)`:'')+` <button id="rf">Refresh availability</button> <button id="nw">Load another file</button>`);
+  document.getElementById('rf').onclick=()=>start(true);
+  document.getElementById('nw').onclick=()=>fileEl.click();
+  render();
+}
+
+// ---- UI
+const films=()=>LIST.map((e,i)=>{const c=CACHE[key(e)];const f=Object.assign({l:e.t,ly:e.y,lu:e.u,i},c||{pending:1});return c?shape(f):Object.assign(f,{M:[],P:[],O:[]})});
+const pcOn=x=>ON['pc:'+x]!==false;
+const lvl=f=>f.nf||f.pending?0:f.M.some(x=>ON[x])?3:(ON.pk&&f.P.some(pcOn))?2:(ON.ot&&f.O.length)?1:0;
+const anyw=f=>!f.nf&&!f.pending&&(f.M.length+f.P.length+f.O.length)>0;
+const test={all:()=>1,mine:f=>f.L>=1,any:anyw,nowhere:f=>!f.pending&&!anyw(f)};
+const lenEl=document.getElementById('len'),decEl=document.getElementById('dec');
+const lenOk=f=>{const v=+lenEl.value;return v>=3||(f.rt&&f.rt<=LMAX[v])};
+const decOk=f=>{const v=+decEl.value;if(!v)return true;const y=+(f.y||f.ly);if(!y)return false;if(v==1)return y<1960;const a=1960+(v-2)*10;return y>=a&&y<a+10};
+const genOk=f=>!GS.size||[...GS].some(i=>{const[,c,x]=GEN[i];return c.some(k=>(f.g||[]).includes(k))&&(!x||x(f))});
+const qOk=(f,q)=>!q||(f.l+' '+(f.t||'')+' '+(f.dir||'')).toLowerCase().includes(q);
+
+const sw=document.getElementById('sw'),pcp=document.getElementById('pcp');
+sw.innerHTML=SV.map(k=>`<label><input type="checkbox" class="k-${cls(k).replace(/\W/g,'')}" data-k="${k}">${k}<span class="cnt" data-c="${k}"></span></label>`).join('')
+ +'<span class="sep"></span><label><input type="checkbox" class="k-pk" data-k="pk">Prime channels<span class="cnt" data-c="pk"></span></label><button type="button" class="pcbtn" id="pcbtn" aria-expanded="false">Channels ▾</button><label><input type="checkbox" class="k-ot" data-k="ot">Other streamers<span class="cnt" data-c="ot"></span></label>';
+const saveON=()=>store.set('wl_on',ON);
+sw.querySelectorAll('input').forEach(c=>{c.checked=!!ON[c.dataset.k];c.onchange=()=>{ON[c.dataset.k]=c.checked;saveON();render()}});
+const pcbtn=document.getElementById('pcbtn');pcbtn.onclick=()=>{pcOpen=!pcOpen;render()};
+document.getElementById('gen').innerHTML=GEN.map((g,i)=>`<button aria-pressed="false" data-g="${i}">${g[0]}</button>`).join('');
+document.querySelectorAll('#gen button').forEach(b=>b.onclick=()=>{const i=+b.dataset.g;GS.has(i)?GS.delete(i):GS.add(i);b.setAttribute('aria-pressed',GS.has(i));render()});
+document.querySelectorAll('.big button').forEach(b=>b.onclick=()=>{F=b.dataset.f;document.querySelectorAll('.big button').forEach(x=>x.setAttribute('aria-checked',x===b));render()});
+lenEl.oninput=decEl.oninput=()=>render();
+document.getElementById('q').oninput=render;document.getElementById('sort').onchange=render;
+let PCH=[];
+
+function chipsOf(f){
+  if(f.pending)return '<span class="none">checking…</span>';
+  if(f.nf)return '<span class="none">not found on TMDB</span>';
+  let h=f.M.map(x=>`<b class="c s-${cls(x).replace(/\W/g,'')}${ON[x]?'':' off'}">${esc(x)}</b>`).join('')
+   +f.P.map(x=>`<b class="c s-pc${ON.pk&&pcOn(x)?'':' off'}">Prime channel: ${esc(x)}</b>`).join('')
+   +f.O.map(x=>`<b class="c s-ot${ON.ot?'':' off'}">${esc(x)}</b>`).join('');
+  if(!f.L)h+='<span class="none">not in your selected subscriptions right now</span>';
+  return h;
+}
+function render(){
+  const has=LIST.length>0;
+  document.getElementById('ctl').classList.toggle('hide',!has);document.getElementById('main').classList.toggle('hide',!has);
+  if(!has)return;
+  const all=films();all.forEach(f=>f.L=lvl(f));
+  // Prime channel menu
+  const m={};all.forEach(f=>f.P.forEach(x=>m[x]=(m[x]||0)+1));
+  const pch=Object.keys(m).sort((a,b)=>m[b]-m[a]||a.localeCompare(b));
+  if(pch.join('|')!==PCH.join('|')){PCH=pch;
+    pcp.innerHTML='<div class="pch">Prime channels <button class="btn" data-all="1">All on</button><button class="btn" data-all="0">All off</button></div><div class="pcl">'+PCH.map(x=>`<label data-pcl="${esc(x)}"><input type="checkbox" data-pck="${esc(x)}">${esc(x)}<span class="cnt"></span></label>`).join('')+'</div>';
+    pcp.querySelectorAll('input').forEach(c=>{c.checked=pcOn(c.dataset.pck);c.onchange=()=>{ON['pc:'+c.dataset.pck]=c.checked;saveON();render()}});
+    pcp.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const v=b.dataset.all=='1';PCH.forEach(x=>ON['pc:'+x]=v);pcp.querySelectorAll('input').forEach(c=>c.checked=v);saveON();render()});
+  }
+  pcbtn.classList.toggle('hide',!ON.pk);pcbtn.setAttribute('aria-expanded',String(pcOpen&&ON.pk));pcp.classList.toggle('hide',!(pcOpen&&ON.pk));
+  document.getElementById('lenv').textContent=LN[+lenEl.value];document.getElementById('decv').textContent=DN[+decEl.value];
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const base=all.filter(f=>qOk(f,q)&&lenOk(f)&&decOk(f)&&genOk(f));
+  const vis=base.filter(f=>test[F](f));
+  // counts
+  const nb=F=='nowhere'?[]:base;
+  SV.forEach(k=>sw.querySelector(`[data-c="${k}"]`).textContent=nb.filter(f=>f.M.includes(k)).length);
+  sw.querySelector('[data-c="pk"]').textContent=nb.filter(f=>f.P.some(pcOn)).length;
+  sw.querySelector('[data-c="ot"]').textContent=nb.filter(f=>f.O.length).length;
+  pcp.querySelectorAll('label[data-pcl]').forEach(l=>{const c=nb.filter(f=>f.P.includes(l.dataset.pcl)).length;l.querySelector('.cnt').textContent=c;l.classList.toggle('zero',!c)});
+  // sort + list
+  const s=document.getElementById('sort').value,yy=f=>+(f.y||f.ly)||0;
+  if(s=='new')vis.sort((a,b)=>yy(b)-yy(a));else if(s=='old')vis.sort((a,b)=>yy(a)-yy(b));else if(s=='az')vis.sort((a,b)=>a.l.localeCompare(b.l));
+  document.getElementById('list').innerHTML=vis.map(f=>{
+    const href=f.link||f.lu||'#';
+    const meta=[f.y||f.ly,f.rt?f.rt+' min':'',f.dir,f.ol&&f.ol!=='en'?(LANG[f.ol]||f.ol):''].filter(Boolean).map(esc).join(' · ');
+    return `<li class="${f.L?'':'no'}"><div class="ttl"><a href="${esc(href)}" target="_blank" rel="noopener">${esc(f.l)}</a><span class="de">${meta}</span></div><div class="chips">${chipsOf(f)}</div></li>`}).join('')||'<li class="none">No films match these filters.</li>';
+  const n=k=>base.filter(f=>f.L==k).length,on=SV.filter(k=>ON[k]);
+  document.getElementById('sum').textContent=`${vis.length} of ${all.length} films shown. With ${on.length?on.join(', '):'none of your services'}: ${n(3)} available directly`+(ON.pk?`, ${n(2)} only via a Prime channel`:'')+(ON.ot?`, ${n(1)} only on other streamers`:'')+`, ${n(0)} not on any subscription.`;
+}
+if(LIST.length)start();
+</script>
+</body></html>

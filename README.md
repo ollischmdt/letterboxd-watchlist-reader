@@ -5,6 +5,7 @@ Arte, ZDF, ARD, Netflix, Prime, Disney+ und Apple TV im Abo laufen – plus Prim
 Kaufen/Leihen wird ignoriert. Die Watchlist bleibt im Browser der Nutzer, auf dem Server wird nichts gespeichert.
 
 ## Aufbau
+- `wrangler.jsonc` + `src/worker.js` – Cloudflare-Worker: liefert die Seite aus `public` und die zwei API-Routen
 - `public/index.html` – die Seite (alles in einer Datei)
 - `functions/api/letterboxd.js` – liest eine öffentliche Letterboxd-Watchlist seitenweise aus (Letterboxd hat
   keine offene Schnittstelle und kann solche Abrufe jederzeit blockieren – dann bleibt der CSV-Upload)
@@ -17,14 +18,14 @@ Kaufen/Leihen wird ignoriert. Die Watchlist bleibt im Browser der Nutzer, auf de
 2. **GitHub:** neues Repository anlegen (z. B. `streaming-watchlist`, privat ist ok) →
    „Add file“ → „Upload files“ → den *Inhalt* dieses Ordners hineinziehen (`public`, `functions`, `README.md`)
    → „Commit changes“.
-3. **Cloudflare:** Konto anlegen → „Workers & Pages“ → „Create“ → Reiter **Pages** →
-   „Connect to Git“ → GitHub verbinden → Repository wählen → Einstellungen:
-   - Framework preset: **None**
+3. **Cloudflare:** Konto anlegen → Compute → „Workers & Pages“ → „Create“ → Repository importieren →
+   GitHub verbinden → Repository wählen. Einstellungen:
+   - Project name: muss **`letterboxd-watchlist-reader`** heißen (wie in `wrangler.jsonc`; sonst dort den Namen anpassen)
    - Build command: **leer lassen**
-   - Build output directory: **public**
-   - Environment variables → **Add**: Name `TMDB_TOKEN`, Wert = der Token aus Schritt 1, Typ **Secret**
-   → „Save and Deploy“.
-4. Nach ca. 1 Minute läuft die Seite unter `https://<projektname>.pages.dev`. Diesen Link an Freunde schicken.
+   - Deploy command: **`npx wrangler deploy`** (Standard)
+   → „Deploy“. Danach unter dem Worker → Settings → „Variables and Secrets“ → Add: Typ **Secret**,
+   Name `TMDB_TOKEN`, Wert = Token aus Schritt 1 → speichern (der Worker wird dabei neu ausgerollt).
+4. Nach ca. 1 Minute läuft die Seite unter `https://letterboxd-watchlist-reader.<dein-name>.workers.dev`. Diesen Link an Freunde schicken.
 
 Jede Änderung im GitHub-Repository geht automatisch online.
 
